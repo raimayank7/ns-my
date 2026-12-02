@@ -51,7 +51,7 @@
       '<div class="btns">' +
       (desk || folderOn ? '<button type="button" class="btn" data-fbnow>' + esc(T('now')) + '</button>' : '') +
       '<button type="button" class="btn" data-fbsave>' + esc(T('save')) + '</button>' +
-      '<label class="btn"><span>' + esc(T('fromfile')) + '</span><input type="file" accept=".nsbiz" data-fbfile hidden></label>' +
+      '<label class="btn"><span>' + esc(T('fromfile')) + '</span><input type="file" accept=".nsbiz" data-fbfile multiple hidden></label>' +
       (o.pick && !desk ? '<button type="button" class="btn" data-fbdir>' + esc(T('fromdir')) + '</button>' : '') +
       '</div><p data-fbmsg class="soft"></p>' +
       '<p class="soft">' + esc(T(desk ? 'rep_pc' : 'rep_dev')) + (o.st.on ? ' ' + esc(T('owneronly')) : '') + '</p>';
@@ -98,8 +98,14 @@
     });
     var fi = $('[data-fbfile]', box);
     fi.addEventListener('change', function () {
-      var f = fi.files && fi.files[0]; fi.value = '';
+      var all = [].slice.call(fi.files || []), f = all[0]; fi.value = '';
       if (!f) return;
+      /* the readable copies (NSBiz › Data › … .nsbiz, one business and year each, 2 Dec 2026) start with "{": merged by id, one or several */
+      f.slice(0, 1).text().then(function (c) {
+        if (c !== '{') return go();
+        all.reduce(function (q, x) { return q.then(function () { return NS.restoreFromFile(x); }); }, Promise.resolve()).then(function () { if (NS.onRestore) NS.onRestore(); }, function () {});
+      });
+      function go() {
       run(null, function () {
         return FB.unpack(f).then(function (set) {
           say(box, '');
@@ -110,6 +116,7 @@
           });
         });
       });
+      }
     });
     var dirB = $('[data-fbdir]', box);
     if (dirB) dirB.addEventListener('click', function () {
