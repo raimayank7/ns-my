@@ -196,6 +196,29 @@
   }
 
   /* ---------- sections ---------- */
+  /* Share this business (owner, 3 Dec 2026): one .nsbiz file with this business alone, all years or the ticked ones (core.js NS.shareBusiness) */
+  function shareBiz(id, name) {
+    NSStore.exportAll().then(function (data) {
+      var ys = NS.bizYears(data, id).filter(function (y) { return y !== 'No date'; });
+      var dlg = document.createElement('dialog'); dlg.className = 'hub-dlg sh-dlg';
+      dlg.innerHTML = '<form method="dialog"><h3>' + esc(t('hub.sh_h', { b: name })) + '</h3><p class="soft">' + esc(t('hub.sh_p')) + '</p>' +
+        (ys.length ? '<label class="chk"><input type="checkbox" data-shall checked> <b>' + esc(t('hub.sh_all')) + '</b></label><div class="sh-ys">' +
+          ys.map(function (y) { return '<label class="chk"><input type="checkbox" data-shy="' + esc(y) + '" checked> ' + esc(y) + '</label>'; }).join('') + '</div>' : '') +
+        '<p class="sh-msg" role="alert"></p><div class="btns"><button type="button" class="btn primary" data-shgo>' + esc(t('hub.sh_save')) + '</button> <button type="button" class="btn" data-shx>' + esc(t('my.cancel')) + '</button></div></form>';
+      document.body.appendChild(dlg); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      var all = $('[data-shall]', dlg), boxes = [].slice.call(dlg.querySelectorAll('[data-shy]')), msg = $('.sh-msg', dlg);
+      if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); });
+      boxes.forEach(function (b) { b.addEventListener('change', function () { if (all) all.checked = boxes.every(function (x) { return x.checked; }); }); });
+      dlg.addEventListener('close', function () { dlg.remove(); });
+      $('[data-shx]', dlg).addEventListener('click', function () { dlg.close(); });
+      $('[data-shgo]', dlg).addEventListener('click', function () {
+        var pick = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-shy'); });
+        if (ys.length && !pick.length) { msg.textContent = t('hub.sh_none'); return; }
+        NS.shareBusiness(id, pick.length === ys.length ? [] : pick).then(function (r) { dlg.close(); NS.toast(t('hub.sh_done', { name: r.name, n: r.docs, p: r.parties, i: r.items })); },
+          function (err) { msg.textContent = err && err.message || String(err); });
+      });
+    });
+  }
   function show(sec, focus) {
     if (SECS.indexOf(sec) < 0) sec = 'home';
     if (cur !== sec) gf = '';
@@ -386,6 +409,7 @@
         '<div><b class="ttl">' + esc(title(s, r)) + '</b>' + (def ? ' <span class="pill ok">' + esc(t('hub.default')) + '</span>' : '') + '<div class="sub">' + sub(s, r) + (s === 'doc' && r.sample ? ' <span class="b1-pill">' + esc(t('b1.sample')) + '</span>' : '') + (s === 'doc' && r.rec && r.rec.every ? ' <span class="pill">' + esc(t(r.rec.every === 'quarter' ? 'b1.rep_q' : 'b1.rep_m')) + '</span>' : '') + '</div></div></div><div class="row">' +
         (s === 'biz' && !def ? '<button type="button" class="btn sm" data-def>' + esc(t('hub.makedef')) + '</button>' : '') +
         (s === 'doc' ? '' : '<button type="button" class="btn sm" data-edit>' + esc(t('my.edit')) + '</button>') +
+        (s === 'biz' ? '<button type="button" class="btn sm" data-share>' + esc(t('hub.share')) + '</button>' : '') +
         '<button type="button" class="btn sm" data-log>' + esc(t('b1.changes')) + '</button>' +
         '<button type="button" class="btn sm danger" data-del>' + esc(t('h.del')) + '</button></div></div></li>';
     }).join('') : '<li class="empty">' + esc(t(q ? 'h.nomatch' : 'hub.empty.' + s)) + '</li>';
@@ -1201,6 +1225,7 @@
       var li = e.target.closest('li[data-id]'); if (!li) return;
       var id = li.getAttribute('data-id');
       if (e.target.closest('[data-edit]')) openForm(cur, id);
+      else if (e.target.closest('[data-share]')) shareBiz(id, $('.ttl', li).textContent);
       else if (e.target.closest('[data-def]')) { S.defBiz = id; saveSettings().then(function () { NS.toast(t('hub.setsaved')); show('biz'); }); }
       else if (e.target.closest('[data-log]')) NS.showLog(id, t('b1.changesof', { no: $('.ttl', li).textContent }));
       else if (e.target.closest('[data-restore]')) {
