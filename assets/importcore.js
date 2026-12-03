@@ -15,7 +15,7 @@
 
   function key(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' '); }
   function hk(s) { return key(s).replace(/[^a-z0-9%]/g, ''); }
-  function r2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+  function r2(n) { return Math.round((+n + Number.EPSILON) * 100) / 100; }
 
   /* ---------- text -> rows ---------- */
   function csvRows(txt) {

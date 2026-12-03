@@ -18,7 +18,7 @@
 (function (G) {
   'use strict';
   function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
-  function r2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+  function r2(n) { return Math.round((+n + Number.EPSILON) * 100) / 100; }
   function key(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
   var CRH = { cap: 1, res: 1, ltb: 1, stb: 1, tpay: 1, ocl: 1, rev: 1, oinc: 1 };
   function amt(x) { return CRH[x.g] ? r2(num(x.cr) - num(x.dr)) : r2(num(x.dr) - num(x.cr)); }
