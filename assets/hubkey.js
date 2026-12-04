@@ -6,7 +6,7 @@
   var $ = NS.$, esc = NS.esc;
   var WHAT = { s: 'No sponsor cards', u: 'No "Support us" requests', b: 'Your business name beside NSBiz' };
   function settings() {
-    return '<fieldset class="card nk-set" data-nkset><legend>Your NSBiz ID and key</legend>' +
+    return '<fieldset class="card nk-set" id="set-nskey" data-nkset><legend>Your NSBiz ID and key</legend>' +
       '<p class="hint">This ID belongs to NSBiz on this device. It is never sent anywhere. Share it with Nivesh Sahayak only if you ask for a custom setup; they can give you a free key for it.</p>' +
       '<div class="nk-id"><code data-nkid>…</code><button type="button" class="btn sm" data-nkcopy>Copy</button></div>' +
       '<div data-nknow></div>' +

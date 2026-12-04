@@ -970,6 +970,8 @@
     function show() { fit(); body.scrollTop = 0; if (innerWidth > 760) wrap.scrollIntoView({ block: 'start' }); else body.scrollIntoView({ behavior: 'smooth', block: 'start' }); }   /* phone test 21 Nov: on a phone the chosen group opens below the list; bring it into view */
     window.addEventListener('resize', fit);
     nav.addEventListener('click', function (e) { var b = e.target.closest('[data-setgo]'); if (!b) return; pick(b.getAttribute('data-setgo')); show(); });
+    /* #settings/<part> (godowns, salesmen, NSBiz ID and key): open the group that holds that part */
+    NS.hubSetOpen = function (el) { var x = items.filter(function (y) { return y.card === el || y.card.contains(el) || y.hold === el; })[0]; if (!x) return false; pick(x.id); show(); var bt = $('[data-setgo="' + x.id + '"]', nav); if (bt) bt.scrollIntoView({ block: 'nearest' }); return true; };
     var k = ''; try { k = localStorage.getItem('ns-setpick') || ''; } catch (e) {}
     pick((items.filter(function (y) { return y.name === k; })[0] || items[0]).id); fit();
     var on = $('.set-ni.on', nav); if (on) on.scrollIntoView({ block: 'nearest' });
@@ -1182,11 +1184,12 @@
     if (!$('#my-app')) return;
     /* #biz/new (App "Add my business") opens the section with its add form */
     function go(h) {
+      if (h === 'key' || h === 'nskey') h = 'settings/nskey';   /* short address: my.niveshsahayak.in/#key = Your NSBiz ID and key */
       var m = /^(\w+)\/new$/.exec(h || '');
       if (m && SECS.indexOf(m[1]) >= 0) return show(m[1]).then(function () { history.replaceState(null, '', '#' + m[1]); openForm(m[1]); });
       /* #settings/gd: the section, scrolled to that part (godown names, salesmen) with the cursor in it */
       var a = /^(\w+)\/([\w-]+)$/.exec(h || '');
-      if (a && SECS.indexOf(a[1]) >= 0) return show(a[1]).then(function () { history.replaceState(null, '', '#' + a[1]); setTimeout(function () { var el = document.getElementById('set-' + a[2]); if (!el) return; el.scrollIntoView({ block: 'start' }); var i = el.querySelector('textarea,input,select'); if (i) i.focus({ preventScroll: true }); }, 60); });
+      if (a && SECS.indexOf(a[1]) >= 0) return show(a[1]).then(function () { history.replaceState(null, '', '#' + a[1]); setTimeout(function () { var el = document.getElementById('set-' + a[2]); if (!el) return; if (!(NS.hubSetOpen && NS.hubSetOpen(el))) el.scrollIntoView({ block: 'start' }); if (a[2] === 'nskey') return; var i = el.querySelector('textarea,input,select'); if (i) i.focus({ preventScroll: true }); }, 60); });
       return show(h || 'home');
     }
     NSStore.ready().then(function () { routed = true; return go(location.hash.slice(1)); });
