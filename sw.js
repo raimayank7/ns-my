@@ -1,5 +1,5 @@
-const CACHE = 'ns-my-8cf468ec2b';
-const SHELL = ["/", "/assets/b-acx.81258ab2ac.css", "/assets/b-core.11a230b128.js", "/assets/b-store.ad11756818.js", "/assets/books.js?v=127d3ac089", "/assets/xlsx.js?v=1433e62b5b", "/assets/tally.js?v=0e19932c25", "/assets/acct.js?v=9fb0bd38a9", "/assets/cashare.js?v=c7cf4d6b68", "/assets/caui.js?v=b89018e749", "/assets/rpcore.js?v=c80649591a", "/assets/pmforms.js?v=bc331e94da", "/vault.html", "/assets/sqlworker.js?v=4ccc8733ed", "/assets/sqlcore.js", "/assets/sqlauth.js", "/assets/vendor/sqlite3mc-2.6.1/sqlite3.mjs", "/assets/vendor/sqlite3mc-2.6.1/sqlite3.wasm"];
+const CACHE = 'ns-my-a072e4028f';
+const SHELL = ["/", "/assets/b-acx.81258ab2ac.css", "/assets/b-core.ce6898b2fb.js", "/assets/b-store.6f6879efa6.js", "/assets/books.js?v=127d3ac089", "/assets/xlsx.js?v=1433e62b5b", "/assets/tally.js?v=0e19932c25", "/assets/acct.js?v=9fb0bd38a9", "/assets/cashare.js?v=c7cf4d6b68", "/assets/caui.js?v=b89018e749", "/assets/rpcore.js?v=c80649591a", "/assets/pmforms.js?v=bc331e94da", "/vault.html", "/assets/sqlworker.js?v=4ccc8733ed", "/assets/sqlcore.js", "/assets/sqlauth.js", "/assets/vendor/sqlite3mc-2.6.1/sqlite3.mjs", "/assets/vendor/sqlite3mc-2.6.1/sqlite3.wasm"];
 const WARM = [], LGROUPS = [];
 const slow = () => { const c = self.navigator && navigator.connection; return !!c && (c.saveData || /2g/.test(c.effectiveType || '')); };
 const keep = (c, list) => Promise.allSettled(list.map(u => c.match(u).then(m => m || c.add(u))));

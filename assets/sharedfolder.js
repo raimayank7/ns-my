@@ -388,7 +388,7 @@
   }
 
   /* ---------- turning it on and off ---------- */
-  var SUPPORT = function () { return NS.folderSupported && NS.folderSupported(); };
+  var SUPPORT = function () { return NS.folderPc ? NS.folderPc() : NS.folderSupported && NS.folderSupported(); };
   function choose() {
     if (!NS.folderHere()) { NS.folderHome(); return Promise.reject(new Error('elsewhere')); }
     var pick = window.__sfPick || function () { return window.showDirectoryPicker({ id: 'ns-shared', mode: 'readwrite', startIn: 'documents' }); };
