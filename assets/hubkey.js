@@ -10,6 +10,13 @@
       '<p class="hint">This ID belongs to NSBiz on this device. It is never sent anywhere. Share it with Nivesh Sahayak only if you ask for a custom setup; they can give you a free key for it.</p>' +
       '<div class="nk-id"><code data-nkid>…</code><button type="button" class="btn sm" data-nkcopy>Copy</button></div>' +
       '<div data-nknow></div>' +
+      '<details class="nk-req" data-nkreq><summary>Request a key from Nivesh Sahayak</summary>' +
+      '<p class="hint">This makes a request code that proves it comes from this NSBiz, so nobody else can ask for a key in your name. It holds only your ID, the business name below and a check code, nothing from your books. Send it from your own WhatsApp.</p>' +
+      '<div class="f wide"><label for="nk-bn">Business name to show beside NSBiz (optional)</label><input id="nk-bn" maxlength="60" autocomplete="off"></div>' +
+      '<p class="row"><button type="button" class="btn" data-nkmake>Make the request</button></p>' +
+      '<div data-nkcode hidden><textarea rows="3" readonly spellcheck="false" aria-label="Request code"></textarea>' +
+      '<p class="row"><button type="button" class="btn primary" data-nkwa>Send on WhatsApp</button><button type="button" class="btn" data-nkcopyr>Copy</button></p>' +
+      '<p class="hint">Nivesh Sahayak never asks for your password, OTP, backups or money for a key. Keys are free.</p></div></details>' +
       '<div class="f wide"><label for="nk-key">Key from Nivesh Sahayak</label><textarea id="nk-key" rows="2" spellcheck="false" autocomplete="off" placeholder="NSK1.…"></textarea></div>' +
       '<p class="row"><button type="button" class="btn primary" data-nkon>Use this key</button></p></fieldset>';
   }
@@ -19,6 +26,7 @@
   }
   function wireSettings(pane) {
     var box = $('[data-nkset]', pane); if (!box || !NS.nskey) return;
+    if (window.NSStore) NSStore.list('biz').then(function (l) { var i = $('#nk-bn', box); if (i && !i.value && l && l.length === 1) i.value = l[0].name || ''; }).catch(function () {});
     var now = $('[data-nknow]', box);
     function draw() {
       NS.nskey.load().then(function (st) {
@@ -35,6 +43,13 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-nkcopy')) { var v = $('[data-nkid]', box).textContent; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { NS.toast('ID copied'); }, function () { NS.toast(v); }); }
+      else if (b.hasAttribute('data-nkmake')) {
+        NS.nskey.request($('#nk-bn', box).value).then(function (code) { var w = $('[data-nkcode]', box); w.hidden = false; $('textarea', w).value = code; }, function () { NS.toast('The request could not be made. Reload the page and try again.', 'bad'); });
+      } else if (b.hasAttribute('data-nkcopyr')) { var c = $('[data-nkcode] textarea', box).value; (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { NS.toast('Request copied'); }, function () { $('[data-nkcode] textarea', box).select(); }); }
+      else if (b.hasAttribute('data-nkwa')) {
+        var code = $('[data-nkcode] textarea', box).value;
+        window.open('https://wa.me/918054009300?text=' + encodeURIComponent('Please make an NSBiz key for me. My request code: ' + code), '_blank', 'noopener');
+      }
       else if (b.hasAttribute('data-nkon')) {
         var k = $('#nk-key', box).value.trim(); if (!k) { NS.toast('Paste the key first', 'bad'); return; }
         NS.nskey.activate(k).then(function (r) { if (r.ok) { NS.toast('Key in use'); $('#nk-key', box).value = ''; draw(); } else NS.toast(why(r), 'bad'); });
