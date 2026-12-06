@@ -943,7 +943,10 @@
     });
     if (items.length < 3) return;
     var nav = NS.el('nav', { 'class': 'set-nav', 'aria-label': 'Settings' }), last = '';
-    nav.innerHTML = items.map(function (x) { var h = x.head && x.head !== last ? '<p class="set-nh">' + esc(x.head) + '</p>' : ''; last = x.head || ''; return h + '<button type="button" class="set-ni' + (x.head ? ' sub' : '') + '" data-setgo="' + x.id + '">' + esc(x.name) + '</button>'; }).join('');
+    /* phones (owner 6 Dec 2026: the groups wrapped into a jumble of words): one bar with the chosen group, tap to open the list as rows, like the Section bar above */
+    var barL = ($('.ht-bar b') || {}).textContent || nav.getAttribute('aria-label');
+    nav.innerHTML = '<button type="button" class="set-bar" data-setbar aria-expanded="false"><span class="ht-barl">' + esc(barL) + '</span><b></b>' + ic('chev') + '</button><div class="set-list">' +
+      items.map(function (x) { var h = x.head && x.head !== last ? '<p class="set-nh">' + esc(x.head) + '</p>' : ''; last = x.head || ''; return h + '<button type="button" class="set-ni' + (x.head ? ' sub' : '') + '" data-setgo="' + x.id + '">' + esc(x.name) + '</button>'; }).join('') + '</div>';
     var wrap = NS.el('div', { 'class': 'set-wrap' }), body = NS.el('div', { 'class': 'set-body' });
     host.insertBefore(wrap, form); wrap.appendChild(nav); wrap.appendChild(body);
     holders.forEach(function (hd) { body.appendChild(hd); });
@@ -959,7 +962,9 @@
       if (save) save.hidden = x.hold !== form;
       [].slice.call(nav.querySelectorAll('[data-setgo]')).forEach(function (b) { var me = b.getAttribute('data-setgo') === x.id; b.classList.toggle('on', me); if (me) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
       try { localStorage.setItem('ns-setpick', x.name); } catch (e) {}
+      $('[data-setbar] b', nav).textContent = x.name; setOpen(false);
     }
+    function setOpen(o) { nav.classList.toggle('open', o); $('[data-setbar]', nav).setAttribute('aria-expanded', o ? 'true' : 'false'); }
     /* like a desktop settings window: the list and the chosen group each scroll by themselves and fill the window, so a group
        always opens from its first line and the page does not move (owner 20 Nov: groups opened cut off or out of view) */
     function fit() {
@@ -969,7 +974,7 @@
     }
     function show() { fit(); body.scrollTop = 0; if (innerWidth > 760) wrap.scrollIntoView({ block: 'start' }); else body.scrollIntoView({ behavior: 'smooth', block: 'start' }); }   /* phone test 21 Nov: on a phone the chosen group opens below the list; bring it into view */
     window.addEventListener('resize', fit);
-    nav.addEventListener('click', function (e) { var b = e.target.closest('[data-setgo]'); if (!b) return; pick(b.getAttribute('data-setgo')); show(); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('[data-setbar]')) return setOpen(!nav.classList.contains('open')); var b = e.target.closest('[data-setgo]'); if (!b) return; pick(b.getAttribute('data-setgo')); show(); });
     /* #settings/<part> (godowns, salesmen, NSBiz ID and key): open the group that holds that part */
     NS.hubSetOpen = function (el) { var x = items.filter(function (y) { return y.card === el || y.card.contains(el) || y.hold === el; })[0]; if (!x) return false; pick(x.id); show(); var bt = $('[data-setgo="' + x.id + '"]', nav); if (bt) bt.scrollIntoView({ block: 'nearest' }); return true; };
     var k = ''; try { k = localStorage.getItem('ns-setpick') || ''; } catch (e) {}
