@@ -134,7 +134,7 @@
     /* ---------- the login commands ---------- */
     W.authStatus = function (a) {
       var s = on() && sess(a.tok);
-      return { on: on(), cipher: !!kv('cipher'), users: U.rows('SELECT id, name FROM users WHERE active=1 ORDER BY name').map(function (r) { return { id: r[0], name: r[1] }; }), me: s ? pub(s.u) : null, roles: rolesList() };
+      return { on: on(), cipher: !!kv('cipher'), users: U.rows('SELECT id, name, role FROM users WHERE active=1 ORDER BY name').map(function (r) { var rl = rolesList().filter(function (x) { return x.id === r[2]; })[0]; return { id: r[0], name: r[1], role: rl ? rl.name : r[2] }; }), me: s ? pub(s.u) : null, roles: rolesList() };
     };
     function rolesList() {
       var own = U.rows('SELECT json FROM roles').map(function (r) { return JSON.parse(r[0]); });
