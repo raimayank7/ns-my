@@ -1067,11 +1067,13 @@
     }).catch(function () {});
     (NS.hubBackupExt || []).forEach(function (f) { try { f(pane); } catch (e) {} });   /* locked backup, Drive sync, send to accountant (safe.js) */
     $('[data-wipe]', pane).addEventListener('click', function () {
-      if (!NS.okSync(t('my.wipe.c1'))) return;
-      if (prompt(t('my.wipe.c2')) !== 'DELETE') return;
-      /* PIN when set, a reason; the edit history and earlier versions stay (A-1, C-18) */
-      NS.guard({ title: t('au.wipet'), msg: t('au.wipep'), why: 'ask', danger: 1 }).then(function (g) { return NSStore.wipe(g.why); })
-        .then(function () { NS.toast(t('my.wiped')); show('backup'); }, function (err) { if (!err.quiet) NS.toast(err.message, 'bad'); });
+      /* one box of the software's own: the question, then DELETE typed in the same box (owner 11 Dec 2026: no browser prompt) */
+      NS.ask(t('my.wipe.c1'), { danger: 1, type: 'DELETE', typeLabel: t('my.wipe.c2'), ok: t('my.wipe.b') }).then(function (yes) {
+        if (!yes) return;
+        /* PIN when set, a reason; the edit history and earlier versions stay (A-1, C-18) */
+        NS.guard({ title: t('au.wipet'), msg: t('au.wipep'), why: 'ask', danger: 1 }).then(function (g) { return NSStore.wipe(g.why); })
+          .then(function () { NS.toast(t('my.wiped')); show('backup'); }, function (err) { if (!err.quiet) NS.toast(err.message, 'bad'); });
+      });
     });
   }
 
