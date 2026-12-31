@@ -179,7 +179,7 @@
         : r.status ? ' <span class="pill' + (/^(acc|inv|sdone|prec|nadj|nref|nrecv|npaid|paid)$/.test(r.status) ? ' ok' : '') + '">' + esc(r.status === 'paid' ? t('h.paidp') : r.status === 'unpaid' ? t('h.unpaidp') : t('qs.' + r.status)) + '</span>' : '') +
       (APPDOC[r.type] ? ' <a href="' + APP + APPDOC[r.type][1] + '" target="_blank" rel="noopener">NSBiz ›</a>' :
       KITOF[kitType(r)] ? ' <a href="' + siteUrl(KITOF[kitType(r)][0]) + '?open=' + encodeURIComponent(r.id) + '" target="_blank" rel="noopener">' + esc(t(KITOF[kitType(r)][1])) + ' ›</a>' :
-      ' <a href="' + toolUrl(r.type === 'note' && r.kind === 'debit' ? 'debit-note' : SITEOF[r.type || 'invoice']) + '" target="_blank" rel="noopener">' + esc(t(TOOLS.filter(function (x) { return x[0] === (r.type === 'note' && r.kind === 'debit' ? 'debit-note' : SITEOF[r.type || 'invoice']); }).map(function (x) { return x[2]; })[0] || 'nav.billing')) + ' ›</a>');
+      ' <a href="' + toolUrl(r.type === 'note' && /^debit/.test(r.kind || '') ? 'debit-note' : SITEOF[r.type || 'invoice']) + '" target="_blank" rel="noopener">' + esc(t(TOOLS.filter(function (x) { return x[0] === (r.type === 'note' && r.kind === 'debit' ? 'debit-note' : SITEOF[r.type || 'invoice']); }).map(function (x) { return x[2]; })[0] || 'nav.billing')) + ' ›</a>');
     if (s === 'item') return [NS.itemGroup(r, G).id && '<span class="pill">' + esc(gPath('item', NS.itemGroup(r, G).id)) + '</span>', r.code && esc(r.code), r.hsn && 'HSN ' + esc(r.hsn), !(NS.num(r.rate) > 0) && NS.num(r.prate) > 0 && esc(t('prl.c.prate')) + ' ' + NS.money(NS.num(r.prate)), NS.num(r.rate) > 0 && NS.money(NS.num(r.rate)) + (r.unit ? ' / ' + esc(r.unit) : ''),
       NS.num(r.wrate) && esc(t('b1.whole')) + ' ' + NS.money(NS.num(r.wrate)), NS.num(r.mrp) && 'MRP ' + NS.money(NS.num(r.mrp)), r.gst !== '' && r.gst != null && 'GST ' + esc(r.gst) + '%', r.kind === 'service' && esc(t('hub.k.service')), r.sample && '<span class="b1-pill">' + esc(t('b1.sample')) + '</span>'].filter(Boolean).join(' · ');
     var bits = [r.gstin && '<span class="mono">' + esc(r.gstin) + '</span>', r.state && esc(NS.stateName(r.state)), r.phone && esc(r.phone)];
@@ -558,11 +558,14 @@
       }
       if (r.bankIfsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(r.bankIfsc)) { NS.toast(t('hub.v.ifsc'), 'bad'); if (f.elements.bankIfsc) f.elements.bankIfsc.focus(); again = false; return; }
       var first = s === 'biz' && !cache.biz.length && !S.defBiz;
+      var was = id && (s === 'party' || s === 'item') ? (cache[s].filter(function (x) { return x.id === id; })[0] || {})[NAMEKEY[s]] : '';
       NSStore.put(s, r).then(function (saved) {
         NS.toast(t('my.saved'));
         var p = pm ? NSPM.opening(f, s, saved && saved.id ? saved : r, po) : null;   /* opening balance / opening stock typed on the form */
         if (first) { S.defBiz = saved.id; return Promise.resolve(p).then(saveSettings); }
         return p;
+      }).then(function () {
+        if (was && key(was) !== nm) return renameDocs(s, was, r[NAMEKEY[s]]);   /* saved vouchers follow the new name, as in Masters */
       }).then(function () {
         var a = again; again = false;
         return show(s).then(function () { if (a) openForm(s); else dlg.close(); });
@@ -571,6 +574,19 @@
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
     var firstIn = $('input:not([type=file]),select,textarea', f); if (pm) { var nf = $('[name=' + (s === 'item' ? 'desc' : 'name') + ']', f); if (nf) nf.focus(); } else if (firstIn && !(s === 'party')) firstIn.focus(); else if ($('[name=name]', f)) $('[name=name]', f).focus();
     if (pm) dlg.classList.add('pm-wide'); else dlg.classList.remove('pm-wide');
+  }
+  /* one by one, from a fresh read (the opening entry has just been saved); same fields as masters.js renameParty / renameItem */
+  function renameDocs(s, a, b) {
+    var k = key(a);
+    function ren(o, f) { if (o && key(o[f]) === k) { o[f] = b; return true; } return false; }
+    return NSStore.list('doc').then(function (L) {
+      return L.reduce(function (p, d) {
+        var hit = false;
+        if (s === 'party') { hit = ren(d.buyer, 'name'); hit = ren(d, 'lender') || hit; hit = ren(d, 'payer') || hit; }
+        else [d.out].concat(d.items || [], d.lines || [], d.by || [], d.subs || [], d.out || []).forEach(function (l) { hit = ren(l, 'desc') || hit; });
+        return hit ? p.then(function () { return NSStore.put('doc', d); }) : p;
+      }, Promise.resolve());
+    });
   }
   function udyamFmt(s) { var m = /^UDYAM([A-Z]{2})(\d{2})(\d{7})$/.exec(String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); return m ? 'UDYAM-' + m[1] + '-' + m[2] + '-' + m[3] : ''; }
   function shrink(file, max) {
@@ -1044,7 +1060,8 @@
     }
     $('[data-reset]', f).addEventListener('click', function () {
       if (!NS.okSync(t('hub.c.reset'))) return;
-      delete S.invoice; PREFIXES.forEach(function (x) { delete S[x[0]]; }); delete S.series; delete S.vt; S.remindDays = 7;
+      /* empty, not deleted: cfgSave only writes keys that are present */
+      S.invoice = {}; PREFIXES.forEach(function (x) { S[x[0]] = {}; }); S.series = {}; S.vt = {}; S.remindDays = 7;
       saveSettings().then(function () { NS.toast(t('hub.setsaved')); show('settings'); });
     });
   }
@@ -1166,7 +1183,7 @@
           if (r.group === (role === 'supplier' ? 'creditors' : 'debtors')) { r.group = ''; if (have) delete have.group; delete r.group; }
         }
         if (s === 'item' && r.cat) { r.group = gFromCsv('item', r.cat, '', made); r.cat = gList('item').concat(made).filter(function (g) { return g.id === r.group; })[0].name; }
-        if (have) { Object.keys(r).forEach(function (k) { if (k === 'ship' || k === 'cf') have[k] = Object.assign(have[k] || {}, r[k]); else have[k] = r[k]; }); puts.push(have); upd++; }
+        if (have) { Object.keys(r).forEach(function (k) { if (k === 'ship' || k === 'cf') have[k] = Object.assign(have[k] || {}, r[k]); else have[k] = r[k]; }); if (puts.indexOf(have) < 0) { puts.push(have); upd++; } }
         else { if (s === 'party' && !r.role) r.role = 'customer'; if (s === 'item' && !r.kind) r.kind = 'goods'; byName[nm] = r; puts.push(r); add++; }
       });
       /* say what will happen before anything is saved, like the Excel import does (round C) */

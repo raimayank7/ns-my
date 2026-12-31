@@ -287,7 +287,7 @@
       else if (kind === 'item') item(cells, map, name, rec, E, W, opts);
       else bill(cells, map, name, rec, E, W, opts);
       var k = kind + '|' + key(name) + (kind === 'bill' ? '|' + key(rec.no) : '');
-      if (seen[k]) E.push(['twice', { row: seen[k], name: name }]); else seen[k] = line;
+      if (kind !== 'bill' || rec.no) { if (seen[k]) E.push(['twice', { row: seen[k], name: name }]); else seen[k] = line; }   /* opening bills without a number are added up */
       out.push({ line: line, kind: kind, rec: rec, errs: E, warns: W });
     });
     return out;
@@ -380,7 +380,7 @@
      Rows with errors are left out; a name that is already saved is left as it is (never overwritten). */
   function plan(tables, existing, opts) {
     opts = opts || {}; existing = existing || {};
-    var have = { party: existing.party || {}, item: existing.item || {} }, asOf = opts.asOf || deps.today().slice(0, 4) + '-04-01';
+    var have = { party: existing.party || {}, item: existing.item || {} }, td = deps.today(), asOf = opts.asOf || (+td.slice(0, 4) - (+td.slice(5, 7) < 4 ? 1 : 0)) + '-04-01';   /* the 1 April already past */
     var P = [], I = [], OB = [], STK = [], rowsOut = [], c = { party: 0, item: 0, ob: 0, stock: 0, skip: 0, bad: 0, warn: 0, exists: 0 };
     var partyByKey = {}, bills = tables.bill || [], hasBill = {};
     bills.forEach(function (r) { if (!r.errs.length) hasBill[key(r.rec.party) + '|' + r.rec.side] = 1; });

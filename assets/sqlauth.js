@@ -98,7 +98,7 @@
       });
     };
     W.get = function (a) { return check(a).then(function (p) { var r = O.get(a); if (p && a.store === 'doc' && r) { var ar = docArea(r); if (!(p.rights[ar] && p.rights[ar].view)) return undefined; } return r; }); };
-    W.docsOf = function (a) { return check(a).then(function () { return O.docsOf(a); }); };
+    W.docsOf = function (a) { return check(a).then(function (p) { var l = O.docsOf(a); return p ? l.filter(function (d) { var ar = docArea(d); return p.rights[ar] && p.rights[ar].view; }) : l; }); };
     W.docsFrom = function (a) {
       return check(a).then(function (p) {
         var r = O.docsFrom(a);
@@ -116,8 +116,10 @@
       var rows = a.rows || [];
       return rows.reduce(function (p, r) {
         return p.then(function () {
-          var exists = a.store === 'log' || a.store === 'ver' || a.store === 'bin' ? false : O.get({ store: a.store, id: r && r.id }) !== undefined;
-          return check(a, a.store, r, exists ? 'edit' : 'add');
+          var old = a.store === 'log' || a.store === 'ver' || a.store === 'bin' ? undefined : O.get({ store: a.store, id: r && r.id });
+          /* a record being replaced needs the edit right for what it is now as well as for what it becomes */
+          if (old === undefined) return check(a, a.store, r, 'add');
+          return check(a, a.store, old, 'edit').then(function () { return check(a, a.store, r, 'edit'); });
         });
       }, check(a)).then(function () { return O.put(a); });
     };

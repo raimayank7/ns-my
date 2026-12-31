@@ -46,7 +46,8 @@
     var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v) || /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(v);
     if (!m) return null;
     var y = m[1].length === 4 ? m[1] : m[3], mo = m[2], d = m[1].length === 4 ? m[3] : m[1], out = y + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0');
-    return isNaN(new Date(out + 'T00:00:00')) ? null : out;
+    var t = new Date(out + 'T00:00:00Z');
+    return !isNaN(t) && t.toISOString().slice(0, 10) === out ? out : null;   /* 31/02 is not a date */
   }
   function readFile(file) {
     return NS.loadJs(XL[0], XL[1]).then(function () { return file.arrayBuffer(); }).then(function (buf) {
@@ -211,7 +212,8 @@
         if (r.s !== 'ob') return;
         var old = DATA.doc.filter(function (d) { return d.type === 'ob' && d.side === r.rec.side && key(d.seller && d.seller.name) === key(biz.name) && key(d.buyer && d.buyer.name) === key(r.rec.party); })[0];
         var d = Object.assign(old || { type: 'ob', app: 1 }, { date: r.rec.date, seller: seller, buyer: { name: r.rec.party }, side: r.rec.side, amount: r.rec.amount, total: r.rec.amount, no: '' });
-        jobs.push(['doc', d]); ob++;
+        /* a second row for the same party and side updates the first one, it never adds another balance */
+        if (!old) { DATA.doc.push(d); jobs.push(['doc', d]); ob++; }
       });
       return jobs.reduce(function (p, j) { return p.then(function () { return NSStore.put(j[0], j[1]); }); }, Promise.resolve());
     }).then(function () {

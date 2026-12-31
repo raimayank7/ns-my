@@ -263,7 +263,20 @@
   /* the engine every command below uses: SQLite when it is there, else the old database; every save goes into both until logins are on */
   /* Speed (27 Nov 2026): the old browser database is only a safety copy, so a save no longer waits for it. SQLite has the data when the save is answered; a failed
      safety write marks the old database as behind (the next start brings it up to date from SQLite). */
-  function safe(p) { Promise.resolve(p).catch(function () { return behind().catch(function () {}); }); }
+  function safe(p) { Promise.resolve(p).catch(function () { return idbPut('meta', [{ id: 'idbBehind', v: Date.now(), updated: Date.now() }]).catch(function () {}); }); }
+  /* a safety write failed: the OLD copy is behind. Fill it from SQLite; rows are only removed from it when it holds nothing newer (no 'sqlBehind') */
+  function repairCopy(alsoNewer) {
+    return STORES.reduce(function (p, s) {
+      return p.then(function () { return Promise.all([SQL.raw('list', { store: s }), idbAll(s)]).then(function (r) {
+        var have = {}, keep = {}; r[1].forEach(function (x) { have[x.id] = x; }); r[0].forEach(function (x) { keep[x.id] = 1; });
+        var put = r[0].filter(function (x) { var h = have[x.id]; return !alsoNewer || !h || (x.updated || 0) > (h.updated || 0); });
+        return (put.length ? idbPut(s, put) : Promise.resolve()).then(function () {
+          if (alsoNewer) return;
+          return r[1].reduce(function (q, x) { return keep[x.id] || x.id === 'idbBehind' ? q : q.then(function () { return idbDel(s, x.id); }); }, Promise.resolve());
+        });
+      }); });
+    }, Promise.resolve()).then(function () { return idbDel('meta', 'idbBehind'); });
+  }
   function behind() { return idbPut('meta', [{ id: 'sqlBehind', v: Date.now(), updated: Date.now() }]); }
   function fallback(e, fn) { if (e && AUTHERR.test(e.message || '')) throw e; return fn(); }
   function plain(fn) { return function () { var args = arguments; return idbLocked().then(function (l) { return l ? lockedErr() : fn.apply(null, args); }); }; }
@@ -293,14 +306,18 @@
   /* owner start: the first time (or after a tab worked without SQLite), take everything in from the old database.
      Never once logins are on: the old database is then empty on purpose. */
   SQL.catchUp = function () {
-    return Promise.all([SQL.raw('authStatus', {}), SQL.raw('info', { k: 'migrated' }).catch(function () { return null; }), idbGet('meta', 'sqlBehind')]).then(function (r0) {
+    return Promise.all([SQL.raw('authStatus', {}), SQL.raw('info', { k: 'migrated' }).catch(function () { return null; }), idbGet('meta', 'sqlBehind'), idbGet('meta', 'idbBehind')]).then(function (r0) {
       if (r0[0] && r0[0].on) { LOGINS = true; return; }
       var r = [r0[1], r0[2]];
+      /* still no room: keep the mark and start all the same */
+      var fixed = r0[3] && r0[1] ? repairCopy(!!r0[2]).catch(function () {}) : Promise.resolve();
+      return fixed.then(function () {
       if (r[0] && !r[1]) return;
       var data = {};
-      return STORES.reduce(function (p, st) { return p.then(function () { return idbAll(st).then(function (rows) { data[st] = st === 'meta' ? rows.filter(function (x) { return x && x.id !== 'sqlBehind'; }) : rows; }); }); }, Promise.resolve())
+      return STORES.reduce(function (p, st) { return p.then(function () { return idbAll(st).then(function (rows) { data[st] = st === 'meta' ? rows.filter(function (x) { return x && x.id !== 'sqlBehind' && x.id !== 'idbBehind'; }) : rows; }); }); }, Promise.resolve())
         .then(function () { return SQL.raw('importRaw', { data: data, force: true }); })
         .then(function () { return r[1] ? idbDel('meta', 'sqlBehind') : null; });
+      });
     });
   };
 
@@ -470,7 +487,7 @@
      The browser may ask for its OK again after a restart; a frame can't ask, so it tells the page ('af': 'ask') and the page
      shows "Auto save paused", which opens my.niveshsahayak.in to allow it. Changes made meanwhile wait ('dirty') and are written
      as soon as any page of this data home has the OK again. */
-  var AF_FILE = 'nivesh-sahayak-backup.json', AF_SKIP = { lastBackup: 1, autosave: 1 }, afT = 0;
+  var AF_FILE = 'nivesh-sahayak-backup.json', AF_SKIP = { remindLater: 1, lastBackup: 1, autosave: 1 }, afT = 0;
   var afOk = 'showDirectoryPicker' in window;
   var fdbp;
   function fdb() {

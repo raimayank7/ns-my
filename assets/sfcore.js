@@ -300,7 +300,7 @@
   var AUTO_NO = /^[A-Z]+\/\d\d-\d\d\/[A-Z]{0,3}\d+$/;
   function nextNumber(nos, prefix, digits) {
     var max = 0;
-    (nos || []).forEach(function (n) { n = String(n || ''); if (n.indexOf(prefix) !== 0) return; var m = n.match(/(\d+)\s*$/); if (m) max = Math.max(max, +m[1]); });
+    (nos || []).forEach(function (n) { n = String(n || ''); if (n.indexOf(prefix) !== 0) return; var m = n.slice(prefix.length).match(/^(\d+)\s*$/); if (m) max = Math.max(max, +m[1]); });
     return prefix + String(max + 1).padStart(digits || 3, '0');
   }
   /* ---------- one common series (the default): numbers are RESERVED live by writing a small file, numbers/<series>/<number>.<computer> ---------- */
