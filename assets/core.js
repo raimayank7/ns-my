@@ -1992,7 +1992,7 @@
   NS.sponsorInto = function (box, n, fresh) {   /* fresh: never a company already on the page */
     if (!box || document.documentElement.classList.contains('lic-s')) return;
     var india = /Calcutta|Kolkata/.test((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '');
-    (spList || (spList = fetch('https://share.groupchaton.com/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+    (spList || (spList = fetch('https://promo.niveshsahayak.in/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
       var l = (j.promos || []).filter(function (p) { return p && p.href && !((p.own || p.family) && p.family !== 'designs') && !(p.india && !india) && !RIVAL.test([p.title, p.line, p.href].join(' ')); });
       for (var k = l.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), x = l[k]; l[k] = l[r]; l[r] = x; }
       var hosts = {};   /* one card per advertiser, so cards next to each other are never the same company */
@@ -2047,7 +2047,7 @@
         setTimeout(function () { i++; draw(); slot.classList.remove('sp-out'); }, 250);
       }, 30000);
     };
-    fetch('https://share.groupchaton.com/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch('https://promo.niveshsahayak.in/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
       var list = (j.promos || []).filter(function (p) {
         if (!p || !p.href || ((p.own || p.family) && p.family !== 'designs')) return false;
         if (p.india && !india) return false;
@@ -2145,7 +2145,7 @@
     var blocked = null, promos = null, loaded = null;
     function isBlocked() { if (blocked === null) { blocked = !bait.offsetHeight || getComputedStyle(bait).display === 'none'; bait.remove(); } return blocked; }
     function cards() {
-      return promos || (promos = fetch('https://share.groupchaton.com/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+      return promos || (promos = fetch('https://promo.niveshsahayak.in/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
         var india = /Calcutta|Kolkata/.test((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '');
         var list = (j.promos || []).filter(function (p) { return p && p.href && !((p.own || p.family) && p.family !== 'designs') && !(p.india && !india) && !RIVAL.test([p.title, p.line, p.href].join(' ')); });
         for (var k = list.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), x = list[k]; list[k] = list[r]; list[r] = x; }
