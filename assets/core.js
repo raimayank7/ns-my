@@ -1024,7 +1024,7 @@
   /* ---------- My data › NSBiz Helper (owner 23 Nov: "a way to know that the NSBiz Helper add-on and program are installed,
      and then what we can do"): three checks in order (add-on in this browser, its helper switch, the helper program answering),
      each with what to do next, and what works now. A tab after Shared folder. ---------- */
-  var HX_SETUP = 'https://github.com/raimayank7/ns-desktop-releases/releases/download/helper-v1.0.0/NSBiz-Helper-Setup.exe';
+  var HX_SETUP = 'https://github.com/raimayank7/ns-desktop-releases/releases/download/helper-v1.3.4/NSBiz-Helper-Setup.exe';
   function verGte(a, b) { a = String(a || '0').split('.'); b = String(b).split('.'); for (var i = 0; i < 3; i++) { var x = +a[i] || 0, y = +b[i] || 0; if (x !== y) return x > y; } return true; }
   /* { addon, ver, sw, prog, info, err } */
   NS.helperState = function () {
